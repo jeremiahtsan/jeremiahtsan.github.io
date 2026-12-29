@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sketchpad — Draw Anything</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- Canvas stage -->
+    <main class="stage" id="stage" aria-label="Drawing canvas area">
+      <div class="paper-bg" id="paperBg"></div>
+      <canvas id="drawCanvas"></canvas>
+      <canvas id="previewCanvas"></canvas>
+      <div class="brush-cursor" id="brushCursor" aria-hidden="true"></div>
+    </main>
+
+    <!-- Top bar: brand + canvas actions -->
+    <header class="top-bar glass">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-name">Sketchpad</span>
+      </div>
+
+      <div class="top-actions">
+        <button class="icon-btn" id="undoBtn" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 14L4 9l5-5" />
+            <path d="M20 20v-7a4 4 0 0 0-4-4H4" />
+          </svg>
+        </button>
+        <button class="icon-btn" id="redoBtn" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 14l5-5-5-5" />
+            <path d="M4 20v-7a4 4 0 0 1 4-4h12" />
+          </svg>
+        </button>
+
+        <div class="divider" role="separator"></div>
+
+        <!-- Paper style popover trigger -->
+        <div class="popover-wrap">
+          <button class="icon-btn" id="paperBtn" title="Paper &amp; Grid" aria-label="Paper and grid options" aria-expanded="false">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" />
+              <path d="M3 9h18M3 15h18M9 3v18M15 3v18" stroke-opacity="0.55" />
+            </svg>
+          </button>
+          <div class="popover glass" id="paperPopover" hidden>
+            <div class="popover-section">
+              <span class="popover-label">Paper color</span>
+              <div class="paper-swatches" id="paperSwatches">
+                <button class="paper-swatch active" data-bg="#faf8f5" style="--swatch:#faf8f5" title="Warm Paper" aria-label="Warm Paper"></button>
+                <button class="paper-swatch" data-bg="#ffffff" style="--swatch:#ffffff" title="Pure White" aria-label="Pure White"></button>
+                <button class="paper-swatch" data-bg="#eef2f6" style="--swatch:#eef2f6" title="Cool Mist" aria-label="Cool Mist"></button>
+                <button class="paper-swatch" data-bg="#1b1d24" style="--swatch:#1b1d24" title="Charcoal" aria-label="Charcoal"></button>
+                <button class="paper-swatch" data-bg="#14213d" style="--swatch:#14213d" title="Blueprint" aria-label="Blueprint"></button>
+              </div>
+            </div>
+            <div class="popover-section">
+              <span class="popover-label">Pattern</span>
+              <div class="segmented" id="patternButtons">
+                <button class="seg-btn active" data-pattern="none">Blank</button>
+                <button class="seg-btn" data-pattern="dots">Dots</button>
+                <button class="seg-btn" data-pattern="grid">Grid</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button class="icon-btn danger" id="clearBtn" title="Clear canvas" aria-label="Clear canvas">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18" />
+            <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+          </svg>
+        </button>
+
+        <button class="primary-btn" id="saveBtn" title="Download PNG" aria-label="Save drawing as PNG">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          <span>Save PNG</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Bottom floating studio dock -->
+    <nav class="dock glass" aria-label="Drawing tools">
+      <!-- Tools -->
+      <div class="dock-group tools" role="radiogroup" aria-label="Tool selection">
+        <button class="tool-btn active" data-tool="brush" title="Brush (B)" aria-label="Brush" aria-checked="true" role="radio">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 19l7-7 3 3-7 7-3-3z" />
+            <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" />
+            <path d="M2 2l7.586 7.586" />
+          </svg>
+        </button>
+        <button class="tool-btn" data-tool="highlighter" title="Highlighter (H)" aria-label="Highlighter" aria-checked="false" role="radio">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 11l-6 6v3h9l3-3" />
+            <path d="M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4" />
+          </svg>
+        </button>
+        <button class="tool-btn" data-tool="eraser" title="Eraser (E)" aria-label="Eraser" aria-checked="false" role="radio">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8L13.8 2.4c.8-.8 2-.8 2.8 0L21.6 7.4c.8.8.8 2 0 2.8L11.8 20" />
+          </svg>
+        </button>
+        <button class="tool-btn" data-tool="fill" title="Fill Bucket (G)" aria-label="Fill Bucket" aria-checked="false" role="radio">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 11l-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11z" />
+            <path d="M5 2l5 5" />
+            <path d="M2 13h15" />
+            <path d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4z" />
+          </svg>
+        </button>
+        <button class="tool-btn" data-tool="line" title="Line (L)" aria-label="Line" aria-checked="false" role="radio">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="5" y1="19" x2="19" y2="5" />
+          </svg>
+        </button>
+        <button class="tool-btn" data-tool="rect" title="Rectangle (R) — Hold Shift for square" aria-label="Rectangle" aria-checked="false" role="radio">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+            <rect x="4" y="6" width="16" height="12" rx="1.5" />
+          </svg>
+        </button>
+        <button class="tool-btn" data-tool="ellipse" title="Ellipse (O) — Hold Shift for circle" aria-label="Ellipse" aria-checked="false" role="radio">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2">
+            <ellipse cx="12" cy="12" rx="8.5" ry="6.5" />
+          </svg>
+        </button>
+        <button class="tool-btn" data-tool="eyedropper" title="Eyedropper (I)" aria-label="Eyedropper" aria-checked="false" role="radio">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 22l1-1h3l9-9" />
+            <path d="M3 21v-3l9-9" />
+            <path d="M15 6l3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4z" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="divider" role="separator"></div>
+
+      <!-- Colors -->
+      <div class="dock-group colors" aria-label="Color palette">
+        <div class="swatches" id="colorSwatches">
+          <button class="swatch active" data-color="#1e2028" style="--swatch:#1e2028" aria-label="Ink Black" title="Ink Black"></button>
+          <button class="swatch" data-color="#ef4444" style="--swatch:#ef4444" aria-label="Coral Red" title="Coral Red"></button>
+          <button class="swatch" data-color="#f59e0b" style="--swatch:#f59e0b" aria-label="Amber" title="Amber"></button>
+          <button class="swatch" data-color="#10b981" style="--swatch:#10b981" aria-label="Emerald" title="Emerald"></button>
+          <button class="swatch" data-color="#3b82f6" style="--swatch:#3b82f6" aria-label="Cobalt Blue" title="Cobalt Blue"></button>
+          <button class="swatch" data-color="#8b5cf6" style="--swatch:#8b5cf6" aria-label="Violet" title="Violet"></button>
+          <button class="swatch" data-color="#ec4899" style="--swatch:#ec4899" aria-label="Rose" title="Rose"></button>
+          <button class="swatch" data-color="#ffffff" style="--swatch:#ffffff" aria-label="White" title="White"></button>
+        </div>
+        <label class="color-picker-wrap" title="Custom color">
+          <input type="color" id="customColor" value="#1e2028" aria-label="Custom color picker" />
+          <span class="color-wheel" id="colorIndicator"></span>
+        </label>
+      </div>
+
+      <div class="divider" role="separator"></div>
+
+      <!-- Brush size & opacity -->
+      <div class="dock-group sliders">
+        <label class="slider-control" title="Brush size ([ and ] keys)">
+          <span class="size-preview-wrap">
+            <span class="size-preview" id="sizePreview"></span>
+          </span>
+          <input type="range" id="sizeSlider" min="1" max="64" value="6" aria-label="Brush size" />
+          <span class="slider-val" id="sizeVal">6</span>
+        </label>
+
+        <label class="slider-control" title="Opacity">
+          <span class="slider-label">α</span>
+          <input type="range" id="opacitySlider" min="10" max="100" value="100" aria-label="Opacity" />
+          <span class="slider-val" id="opacityVal">100%</span>
+        </label>
+      </div>
+    </nav>
+
+    <!-- Subtle hint badge -->
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
